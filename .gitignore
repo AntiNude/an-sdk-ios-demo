@@ -1,0 +1,10 @@
+.DS_Store
+DerivedData/
+build/
+*.xcuserdatad
+*.xcuserstate
+xcuserdata/
+.swiftpm/
+
+# Secrets — real Config.swift contains the API key
+ANSdkDemo/Config.swift
