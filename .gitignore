@@ -7,4 +7,4 @@ xcuserdata/
 .swiftpm/
 
 # Secrets — real Config.swift contains the API key
-ANSdkDemo/Config.swift
+ANSdkDemo/ANSdkDemo/Config.swift

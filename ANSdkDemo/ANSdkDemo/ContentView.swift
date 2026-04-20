@@ -40,10 +40,9 @@ struct ContentView: View {
                         .foregroundStyle(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
-                .onChange(of: pickerItem) { _, newItem in
+                .onChange(of: pickerItem) { newItem in
                     Task { await loadImage(from: newItem) }
                 }
-
                 if let img = uiImage {
                     Image(uiImage: img)
                         .resizable()

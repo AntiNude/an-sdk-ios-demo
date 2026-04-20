@@ -1,38 +1,34 @@
 # AntiNude SDK iOS — Demo
 
-Minimal SwiftUI app that demonstrates [an-sdk-ios](https://github.com/AntiNude/an-sdk-ios) v0.2.x. Pick a photo, run on-device scan, see the verdict — and a record appears in your AntiNude dashboard.
+Minimal SwiftUI app that demonstrates [an-sdk-ios](https://github.com/AntiNude/an-sdk-ios) v0.2.x. Pick a photo, run the on-device scan, see the verdict — and a record appears in your AntiNude dashboard.
 
 ## Requirements
 
 - Xcode 15+
 - iOS 16+ (uses `PhotosPicker`)
 
-## One-time setup
+## Run it
 
-Xcode project files are intentionally not committed (they're noisy and hard to merge). Create the project locally:
-
-1. **Xcode → File → New → Project…**
-   - Template: **iOS / App**
-   - Product Name: `ANSdkDemo`
-   - Interface: **SwiftUI**
-   - Language: **Swift**
-   - Save it into this repo directory (overwriting nothing important).
-2. Delete the auto-generated `ContentView.swift` and `ANSdkDemoApp.swift`, then **drag** the files from `ANSdkDemo/` (this folder) into the project navigator — choose "Create groups", target: ANSdkDemo.
-3. **File → Add Package Dependencies…**, paste `https://github.com/AntiNude/an-sdk-ios.git`, select **Up to Next Major** from `0.2.0`, add to the `ANSdkDemo` target.
-4. Add the photo library usage description in **Signing & Capabilities → Info** (or `Info.plist`):
-   - Key: `NSPhotoLibraryUsageDescription`
-   - Value: `Pick an image to scan with the AntiNude SDK demo.`
-5. Configure your API key:
+1. Clone:
    ```sh
-   cp ANSdkDemo/Config.example.swift ANSdkDemo/Config.swift
+   git clone https://github.com/AntiNude/an-sdk-ios-demo.git
+   cd an-sdk-ios-demo
    ```
-   Open `Config.swift` and replace `ak_live_REPLACE_ME` with a real key from [https://antinude.site/keys](https://antinude.site/keys). `Config.swift` is gitignored.
-6. **Run** on a simulator or device.
+2. Create your local `Config.swift` (gitignored — keeps your API key off GitHub):
+   ```sh
+   cp ANSdkDemo/ANSdkDemo/Config.example.swift ANSdkDemo/ANSdkDemo/Config.swift
+   ```
+   Open `ANSdkDemo/ANSdkDemo/Config.swift` and replace `ak_live_REPLACE_ME` with a key from [https://antinude.site/keys](https://antinude.site/keys).
+3. Open `ANSdkDemo/ANSdkDemo.xcodeproj` in Xcode.
+4. Xcode will resolve the `ANSdk` Swift Package automatically (see Package Dependencies in the navigator).
+5. Pick an iOS Simulator (iPhone 15 or any iOS 16+ device) and **Run** (⌘R).
+
+Pick an image → tap **Scan** → see the verdict card and a new entry in `https://antinude.site/stats`.
 
 ## What it does
 
 - Uses `PhotosPicker` to grab a `Data` from the library.
-- Calls `client.scanImage(data)` — inference runs on-device (mock in v0.2), only the verdict is reported to `/api/v1/scan`.
+- Calls `client.scanImage(data)` — inference runs **on-device** (mock in v0.2.x), only the verdict is reported to `/api/v1/scan`. Image bytes never leave the phone.
 - Renders verdict (safe/unsafe), top category, score, request id, latency, model version.
 
 ## Disable telemetry
@@ -44,3 +40,12 @@ private let client = ANClient(
     reportToServer: false
 )
 ```
+
+With `reportToServer: false` the SDK runs the classifier locally and returns the result without any network call — useful for offline testing or when you don't want the scan to show up in the dashboard.
+
+## Files
+
+- `ANSdkDemo/ANSdkDemo.xcodeproj` — Xcode project.
+- `ANSdkDemo/ANSdkDemo/ANSdkDemoApp.swift` — app entry.
+- `ANSdkDemo/ANSdkDemo/ContentView.swift` — the SwiftUI view.
+- `ANSdkDemo/ANSdkDemo/Config.example.swift` — template; copy to `Config.swift` (gitignored) and add your key.
