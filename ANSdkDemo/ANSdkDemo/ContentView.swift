@@ -10,10 +10,23 @@ struct ContentView: View {
     @State private var errorText: String?
     @State private var isScanning = false
 
-    private let client = ANClient(
-        apiKey: Config.apiKey,
-        baseURL: Config.baseURL
-    )
+    // `@State` initializer fires once per view lifetime, not per render —
+    // important because Detector loads the 320n.onnx model at init time and
+    // we don't want to repeat that on every body evaluation.
+    @State private var clientInit: (client: ANClient?, error: String?) = {
+        do {
+            let c = try ANClient(
+                apiKey: Config.apiKey.isEmpty ? "demo" : Config.apiKey,
+                baseURL: Config.baseURL,
+                reportToServer: !Config.apiKey.isEmpty
+            )
+            return (c, nil)
+        } catch let e as ANError {
+            return (nil, "SDK init failed (\(e.code.rawValue)): \(e.message)")
+        } catch {
+            return (nil, "SDK init failed: \(error.localizedDescription)")
+        }
+    }()
 
     var body: some View {
         ScrollView {
@@ -24,8 +37,11 @@ struct ContentView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
+                if let msg = clientInit.error {
+                    warningCard(msg)
+                }
                 if Config.apiKey.isEmpty {
-                    warningCard("No API key configured. Set AN_API_KEY in Config.swift and rebuild.")
+                    warningCard("No API key configured. Scans will run on-device but telemetry is disabled. Set AN_API_KEY in Config.swift to report verdicts.")
                 }
 
                 PhotosPicker(
@@ -78,7 +94,7 @@ struct ContentView: View {
     }
 
     private var canScan: Bool {
-        !isScanning && imageData != nil && !Config.apiKey.isEmpty
+        !isScanning && imageData != nil && clientInit.client != nil
     }
 
     private func loadImage(from item: PhotosPickerItem?) async {
@@ -95,7 +111,7 @@ struct ContentView: View {
     }
 
     private func scan() {
-        guard let data = imageData else { return }
+        guard let data = imageData, let client = clientInit.client else { return }
         isScanning = true
         result = nil
         errorText = nil
@@ -104,7 +120,7 @@ struct ContentView: View {
             do {
                 result = try await client.scanImage(data)
             } catch let e as ANError {
-                errorText = "HTTP \(e.statusCode): \(e.message)"
+                errorText = "\(e.code.rawValue) (HTTP \(e.statusCode)): \(e.message)"
             } catch {
                 errorText = error.localizedDescription
             }
@@ -121,6 +137,14 @@ struct ContentView: View {
             if let c = r.topCategory { Text("Top category: \(c)") }
             if let s = r.topScore {
                 Text(String(format: "Score: %.2f", s))
+            }
+            if let dets = r.detections, !dets.isEmpty {
+                Divider()
+                Text("Detections (\(dets.count))").font(.subheadline).bold()
+                ForEach(Array(dets.enumerated()), id: \.offset) { _, d in
+                    Text(String(format: "  %.2f  %@", d.score, d.category))
+                        .font(.system(.caption, design: .monospaced))
+                }
             }
             if let id = r.requestId {
                 Text("Request: \(id)").font(.caption).foregroundStyle(.secondary)
